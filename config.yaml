@@ -17,14 +17,14 @@ models:
       itn: true
     # VAD 配置（长音频分段，可选）
     vad:
-      enabled: false
+      enabled: true
       vad_model: "fsmn-vad"
       max_single_segment_time: 30000
 
   - name: "Fun-ASR-MLT-Nano"
     model_dir: "FunAudioLLM/Fun-ASR-MLT-Nano-2512"
     device: "cuda:0"
-    trust_remote_code: true
+    trust_remote_code: false
     inference:
       batch_size: 1
       # MLT 版本支持更多语言:
@@ -37,7 +37,7 @@ models:
       hotwords: []
       itn: true
     vad:
-      enabled: false
+      enabled: true
       vad_model: "fsmn-vad"
       max_single_segment_time: 30000
 

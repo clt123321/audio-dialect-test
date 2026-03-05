@@ -174,8 +174,13 @@ class AudioDialectTranslator:
             res = self.model.generate(**generate_kwargs)
             inference_time = time.time() - start_time
 
-            # 提取识别文本
-            transcription = res[0]["text"] if res and "text" in res[0] else ""
+            # 提取识别文本 (兼容列表和字典两种返回格式)
+            if isinstance(res, list) and len(res) > 0:
+                transcription = res[0].get("text", "")
+            elif isinstance(res, dict):
+                transcription = res.get("text", "")
+            else:
+                transcription = ""
 
             result["transcription"] = transcription.strip()
             result["inference_time_seconds"] = round(inference_time, 4)

@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# uv / venv
+.venv/
+venv/
+uv.lock
+
+# 音频文件（不上传到 git）
+audio_files/*
+!audio_files/.gitkeep
+
+# 测试结果
+results/*
+!results/.gitkeep
+
+# 日志
+logs/*
+!logs/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

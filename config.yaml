@@ -1,0 +1,66 @@
+# ============================================
+# 音频方言识别测试项目 - 配置文件
+# ============================================
+
+# 模型列表（支持多模型对比测试）
+models:
+  - name: "Fun-ASR-Nano"
+    model_dir: "FunAudioLLM/Fun-ASR-Nano-2512"
+    # 设备配置
+    device: "cuda:0"
+    trust_remote_code: false
+    # 推理参数
+    inference:
+      batch_size: 1
+      language: "中文"
+      hotwords: []
+      itn: true
+    # VAD 配置（长音频分段，可选）
+    vad:
+      enabled: false
+      vad_model: "fsmn-vad"
+      max_single_segment_time: 30000
+
+  - name: "Fun-ASR-MLT-Nano"
+    model_dir: "FunAudioLLM/Fun-ASR-MLT-Nano-2512"
+    device: "cuda:0"
+    trust_remote_code: true
+    inference:
+      batch_size: 1
+      # MLT 版本支持更多语言:
+      # 中文、英文、粤语、日文、韩文、越南语、印尼语、泰语、马来语、
+      # 菲律宾语、阿拉伯语、印地语、保加利亚语、克罗地亚语、捷克语、
+      # 丹麦语、荷兰语、爱沙尼亚语、芬兰语、希腊语、匈牙利语、爱尔兰语、
+      # 拉脱维亚语、立陶宛语、马耳他语、波兰语、葡萄牙语、罗马尼亚语、
+      # 斯洛伐克语、斯洛文尼亚语、瑞典语
+      language: "中文"
+      hotwords: []
+      itn: true
+    vad:
+      enabled: false
+      vad_model: "fsmn-vad"
+      max_single_segment_time: 30000
+
+# 音频配置
+audio:
+  # 音频文件目录（支持绝对路径和相对路径）
+  input_dir: "./audio_files"
+  # 支持的音频格式
+  supported_formats:
+    - ".wav"
+    - ".mp3"
+    - ".flac"
+    - ".ogg"
+    - ".m4a"
+    - ".aac"
+
+# 输出配置
+output:
+  # 结果保存目录
+  output_dir: "./results"
+  # 是否保存为 JSON
+  save_json: true
+  # 是否保存为 CSV
+  save_csv: true
+  # 结果文件名前缀
+  file_prefix: "dialect_test"

@@ -17,7 +17,7 @@ models:
       itn: true
     # VAD 配置（长音频分段，可选）
     vad:
-      enabled: true
+      enabled: false
       vad_model: "fsmn-vad"
       max_single_segment_time: 30000
 
@@ -37,7 +37,7 @@ models:
       hotwords: []
       itn: true
     vad:
-      enabled: true
+      enabled: false
       vad_model: "fsmn-vad"
       max_single_segment_time: 30000
 

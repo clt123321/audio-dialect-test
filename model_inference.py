@@ -9,6 +9,7 @@
 
 import logging
 import time
+import traceback
 import sys
 import os
 from pathlib import Path
@@ -150,15 +151,20 @@ class AudioDialectTranslator:
             logger.info(f"[{self.model_name}] 正在处理: {Path(audio_path).name}")
 
             # 构建 generate 参数
+            # 注意：某些模型在 VAD 模式下对 input 是 list 还是 str 非常敏感，单个文件建议直接传路径
             generate_kwargs = {
-                "input": [audio_path],
+                "input": audio_path,
                 "cache": {},
                 "batch_size": self.inference_config.get("batch_size", 1),
             }
 
+            # 针对 FunASR 1.3.1 的 Bug 修复：开启 VAD 时禁用内部合并，防止 KeyError: 0
+            if self.vad_config.get("enabled", False):
+                generate_kwargs["merge_vad"] = False
+
             # 添加可选参数
             language = self.inference_config.get("language")
-            if language:
+            if language and language != "auto":
                 generate_kwargs["language"] = language
 
             hotwords = self.inference_config.get("hotwords", [])
@@ -171,16 +177,45 @@ class AudioDialectTranslator:
 
             # 推理计时
             start_time = time.time()
-            res = self.model.generate(**generate_kwargs)
+            try:
+                res = self.model.generate(**generate_kwargs)
+            except Exception as e:
+                # 针对 FunASR 1.3.1 内部的 KeyError: 0 或其他 VAD 导致的崩溃进行彻底重试
+                if self.vad_config.get("enabled", False):
+                    logger.warning(f"[{self.model_name}] VAD 推理失败 ({type(e).__name__}: {e})，尝试禁用 VAD 模式重试...")
+                    fallback_kwargs = {
+                        "input": audio_path,
+                        "cache": {},
+                        "batch_size": 1,
+                    }
+                    # 继承原有的关键参数，但剔除 VAD 相关
+                    if language and language != "auto":
+                        fallback_kwargs["language"] = language
+                    if hotwords:
+                        fallback_kwargs["hotwords"] = hotwords
+                    if itn is not None:
+                        fallback_kwargs["itn"] = itn
+                    
+                    res = self.model.generate(**fallback_kwargs)
+                else:
+                    raise e
+            
             inference_time = time.time() - start_time
 
-            # 提取识别文本 (兼容列表和字典两种返回格式)
+            # 提取识别文本 (兼容多种返回格式，并支持合并多段 VAD 结果)
+            transcription = ""
             if isinstance(res, list) and len(res) > 0:
-                transcription = res[0].get("text", "")
+                # 检查是否为多段 VAD 结果列表 (merge_vad=False 时的格式)
+                if all(isinstance(item, dict) and "text" in item for item in res):
+                    transcription = "".join([item.get("text", "") for item in res])
+                else:
+                    item = res[0]
+                    if isinstance(item, dict):
+                        transcription = item.get("text", "")
+                    else:
+                        transcription = str(item)
             elif isinstance(res, dict):
                 transcription = res.get("text", "")
-            else:
-                transcription = ""
 
             result["transcription"] = transcription.strip()
             result["inference_time_seconds"] = round(inference_time, 4)
@@ -193,7 +228,9 @@ class AudioDialectTranslator:
 
         except Exception as e:
             logger.error(
-                f"[{self.model_name}] 处理失败: {Path(audio_path).name} | 错误: {str(e)}"
+                f"[{self.model_name}] 处理失败: {Path(audio_path).name} | "
+                f"错误类型: {type(e).__name__} | 错误: {str(e)}\n"
+                f"完整堆栈:\n{traceback.format_exc()}"
             )
             result["error"] = str(e)
 
